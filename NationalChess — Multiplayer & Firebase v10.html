@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>NationalChess — Clube de Xadrez Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'sans-serif']
+          },
+          colors: {
+            ios: {
+              bg: '#F2F2F7',
+              bgDark: '#000000',
+              card: '#FFFFFF',
+              cardDark: '#1C1C1E',
+              elevated: '#E5E5EA',
+              elevatedDark: '#2C2C2E',
+              blue: '#007AFF',
+              blueDark: '#0A84FF',
+              green: '#34C759',
+              red: '#FF3B30',
+              amber: '#FF9500',
+              secondary: '#8E8E93'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+      --shadow-card-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.04);
+      --shadow-btn: 0 4px 12px rgba(0, 122, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.08);
+      --board-light: #EEEED2;
+      --board-dark: #769656;
+      --board-coord-light: #769656;
+      --board-coord-dark: #EEEED2;
+      --board-highlight: rgba(255, 214, 10, 0.42);
+    }
+
+    .dark {
+      color-scheme: dark;
+      --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --shadow-card-sm: 0 2px 10px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      --shadow-btn: 0 4px 14px rgba(10, 132, 255, 0.32), 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    /* 6 Temas de Tabuleiro */
+    [data-board-theme="classic"] {
+      --board-light: #EEEED2;
+      --board-dark: #769656;
+      --board-coord-light: #648247;
+      --board-coord-dark: #F4F4DF;
+    }
+    [data-board-theme="walnut"] {
+      --board-light: #F0D9B5;
+      --board-dark: #B58863;
+      --board-coord-light: #8C623E;
+      --board-coord-dark: #F7E8D0;
+    }
+    [data-board-theme="slate"] {
+      --board-light: #DCE5EE;
+      --board-dark: #5B7894;
+      --board-coord-light: #476078;
+      --board-coord-dark: #EEF3F8;
+    }
+    [data-board-theme="obsidian"] {
+      --board-light: #5C626B;
+      --board-dark: #2C3036;
+      --board-coord-light: #2C3036;
+      --board-coord-dark: #9DA5B0;
+    }
+    [data-board-theme="coral"] {
+      --board-light: #F3E5DC;
+      --board-dark: #C27B66;
+      --board-coord-light: #9A5844;
+      --board-coord-dark: #F9EFE9;
+    }
+    [data-board-theme="glass"] {
+      --board-light: rgba(255, 255, 255, 0.42);
+      --board-dark: rgba(10, 132, 255, 0.22);
+      --board-coord-light: #1D4ED8;
+      --board-coord-dark: #0F172A;
+    }
+    .dark [data-board-theme="glass"] {
+      --board-light: rgba(255, 255, 255, 0.16);
+      --board-dark: rgba(10, 132, 255, 0.26);
+      --board-coord-light: #E2E8F0;
+      --board-coord-dark: #93C5FD;
+    }
+    [data-board-theme="glass"] .chess-board {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(10, 132, 255, 0.14));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .dark [data-board-theme="glass"] .chess-board {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(10, 132, 255, 0.12));
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Safe Areas */
+    .pt-safe { padding-top: max(12px, env(safe-area-inset-top)); }
+    .pb-safe { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+
+    /* Frosted Glass */
+    .ios-glass {
+      background: rgba(242, 242, 247, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .dark .ios-glass {
+      background: rgba(28, 28, 30, 0.82);
+    }
+
+    .surface-card {
+      box-shadow: var(--shadow-card);
+    }
+    .surface-card-sm {
+      box-shadow: var(--shadow-card-sm);
+    }
+    .btn-primary-shadow {
+      box-shadow: var(--shadow-btn);
+    }
+
+    /* Imagem com contorno sutil 1px puro preto/branco (better-ui) */
+    .img-outline {
+      outline: 1px solid oklch(0 0 0 / 0.1);
+      outline-offset: -1px;
+    }
+    .dark .img-outline {
+      outline: 1px solid oklch(1 0 0 / 0.1);
+    }
+
+    /* Feedback tátil 0.96 (sem transition: all) */
+    .press-scale {
+      transition-property: transform, opacity, background-color, color;
+      transition-duration: 150ms;
+      transition-timing-function: var(--ease-ios);
+    }
+    .press-scale:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    /* Focus visible acessível */
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid #007AFF;
+      outline-offset: 2px;
+    }
+    .dark button:focus-visible,
+    .dark input:focus-visible,
+    .dark textarea:focus-visible,
+    .dark select:focus-visible,
+    .dark [tabindex]:focus-visible {
+      outline-color: #0A84FF;
+    }
+
+    /* Tabuleiro de Xadrez */
+    .chess-board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: manipulation;
+      box-shadow: var(--shadow-card);
+    }
+
+    .chess-square {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+      transition-property: background-color;
+      transition-duration: 120ms;
+    }
+    .chess-square.light { background-color: var(--board-light); }
+    .chess-square.dark { background-color: var(--board-dark); }
+
+    .chess-square.is-selected::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-color: rgba(0, 122, 255, 0.35);
+      pointer-events: none;
+    }
+    .chess-square.is-last-move::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-color: var(--board-highlight);
+      pointer-events: none;
+    }
+    .chess-square.is-in-check::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255, 59, 48, 0.85) 0%, rgba(255, 59, 48, 0.25) 60%, transparent 80%);
+      pointer-events: none;
+    }
+
+    .legal-dot {
+      position: absolute;
+      width: 30%;
+      height: 30%;
+      border-radius: 9999px;
+      background-color: rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .legal-ring {
+      position: absolute;
+      inset: 8%;
+      border-radius: 9999px;
+      border: 4px solid rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .coord-rank {
+      position: absolute;
+      top: 3px;
+      left: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .coord-file {
+      position: absolute;
+      bottom: 3px;
+      right: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .light .coord-rank, .light .coord-file { color: var(--board-coord-light); }
+    .dark .coord-rank, .dark .coord-file { color: var(--board-coord-dark); }
+
+    .piece-svg {
+      width: 84%;
+      height: 84%;
+      position: relative;
+      z-index: 3;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.22));
+      transition-property: transform;
+      transition-duration: 140ms;
+      transition-timing-function: var(--ease-ios);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-modal {
+      animation: modalIn 220ms var(--ease-ios) forwards;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 1.4s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-modal, .animate-pulse-soft {
+        animation: none !important;
+      }
+      .press-scale, .piece-svg, .chess-square {
+        transition-duration: 1ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-ios-bg dark:bg-ios-bgDark text-black dark:text-white min-h-screen transition-[background-color,color] duration-200" data-board-theme="classic">
+
+  <!-- Layout principal: Sidebar compacta no desktop + Tab Bar no mobile -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Sidebar Desktop -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 lg:left-0 ios-glass border-r border-black/[0.08] dark:border-white/[0.1] p-4 z-30">
+      <div class="flex items-center gap-3 px-2 py-2 mb-6">
+        <div class="w-9 h-9 rounded-[12px] bg-ios-blue dark:bg-ios-blueDark text-white flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 22H5v-2h14v2zM17.16 8.26L18.5 5l-2.85 1.14C14.84 5.42 13.79 5 12.66 5c-1.88 0-3.5 1.14-4.2 2.77L6.5 7l.5 2.5L5 11.5l1.5 1.5L6 17h12l-.5-4.5c1.1-.8 1.8-2.1 1.66-4.24z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-[17px] tracking-tight leading-tight">NationalChess</div>
+          <div class="text-[12px] text-ios-secondary leading-tight">Clube &amp; Online</div>
+        </div>
+      </div>
+
+      <nav class="flex flex-col gap-1 flex-1" aria-label="Navegação principal">
+        <button type="button" data-nav="play" class="nav-btn min-h-[44px] px-3 rounded-[12px] flex items-center gap-3 text-[15px] font-semibold press-scale bg-ios-blue/10 dark:bg-ios-blueDark/15 text-ios-blue dark:text-ios-blueDark">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          <span>Jogar</span>
+        </button>
+        <button type="button" data-nav="friends" class="nav-btn min-h-[44px] px-3 rounded-[12px] flex items-center gap-3 text-[15px] font-medium press-scale text-ios-secondary hover:bg-black/5 dark:hover:bg-white/5">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Amigos</span>
+        </button>
+        <button type="button" data-nav="profile" class="nav-btn min-h-[44px] px-3 rounded-[12px] flex items-center gap-3 text-[15px] font-medium press-scale text-ios-secondary hover:bg-black/5 dark:hover:bg-white/5">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+          <span>Perfil</span>
+        </button>
+        <button type="button" data-nav="settings" class="nav-btn min-h-[44px] px-3 rounded-[12px] flex items-center gap-3 text-[15px] font-medium press-scale text-ios-secondary hover:bg-black/5 dark:hover:bg-white/5">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Config</span>
+        </button>
+      </nav>
+
+      <!-- Cartão de conta no rodapé da sidebar -->
+      <div class="pt-4 border-t border-black/[0.08] dark:border-white/[0.1]">
+        <div id="sidebarUserCard" class="flex items-center gap-2.5 p-2 rounded-[14px] bg-black/[0.03] dark:bg-white/[0.05]">
+          <img id="sidebarAvatar" src="https://api.dicebear.com/9.x/notionists/svg?seed=Xadrez" alt="Avatar" class="w-9 h-9 rounded-full img-outline bg-white object-cover shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div id="sidebarName" class="text-[13px] font-semibold truncate">Convidado</div>
+            <div id="sidebarAuthLabel" class="text-[11px] text-ios-secondary truncate">Modo Demo</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Header Mobile -->
+    <header class="lg:hidden sticky top-0 z-30 ios-glass border-b border-black/[0.08] dark:border-white/[0.1] pt-safe">
+      <div class="px-4 h-[52px] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-[10px] bg-ios-blue dark:bg-ios-blueDark text-white flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 22H5v-2h14v2zM17.16 8.26L18.5 5l-2.85 1.14C14.84 5.42 13.79 5 12.66 5c-1.88 0-3.5 1.14-4.2 2.77L6.5 7l.5 2.5L5 11.5l1.5 1.5L6 17h12l-.5-4.5c1.1-.8 1.8-2.1 1.66-4.24z"/>
+            </svg>
+          </div>
+          <span class="font-bold text-[17px] tracking-tight">NationalChess</span>
+        </div>
+        <button id="mobileAuthQuickBtn" type="button" class="min-h-[36px] px-3 rounded-full bg-ios-blue/10 dark:bg-ios-blueDark/15 text-ios-blue dark:text-ios-blueDark text-[13px] font-semibold press-scale">
+          Entrar
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 lg:pl-60 pb-24 lg:pb-8">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
+
+        <!-- ABA: JOGAR -->
+        <section id="tab-play" class="tab-panel">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- Coluna do Tabuleiro -->
+            <div class="lg:col-span-7 flex flex-col gap-3">
+              <!-- Barra do Oponente -->
+              <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[18px] bg-ios-card dark:bg-ios-cardDark surface-card-sm">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img id="opponentAvatar" src="https://api.dicebear.com/9.x/notionists/svg?seed=MagnusBR" alt="Avatar do oponente" class="w-9 h-9 rounded-full img-outline bg-white object-cover shrink-0" />
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span id="opponentName" class="text-[14px] font-semibold truncate">Aguardando partida</span>
+                      <span id="opponentElo" class="text-[12px] font-medium text-ios-secondary tabular-nums">1200</span>
+                    </div>
+                    <div id="opponentCaptured" class="text-[12px] text-ios-secondary flex items-center gap-1 min-h-[16px]"></div>
+                  </div>
+                </div>
+                <div id="clockTop" class="px-3 py-1.5 rounded-[10px] bg-black/[0.06] dark:bg-white/[0.08] font-bold text-[16px] tabular-nums tracking-tight min-w-[74px] text-center">
+                  03:00
+                </div>
+              </div>
+
+              <!-- Tabuleiro -->
+              <div class="relative">
+                <div id="chessBoard" class="chess-board" role="grid" aria-label="Tabuleiro de xadrez"></div>
+                <div id="boardOverlay" class="hidden absolute inset-0 rounded-[16px] bg-black/45 backdrop-blur-[4px] flex items-center justify-center p-4 z-20">
+                  <div class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] p-5 max-w-xs w-full text-center surface-card animate-modal">
+                    <h3 id="overlayTitle" class="text-[20px] font-bold tracking-tight">Fim de jogo</h3>
+                    <p id="overlaySubtitle" class="text-[14px] text-ios-secondary mt-1.5"></p>
+                    <div class="grid grid-cols-2 gap-2.5 mt-4">
+                      <button id="overlayRematchBtn" type="button" class="min-h-[44px] rounded-[12px] bg-ios-blue dark:bg-ios-blueDark text-white font-semibold text-[14px] press-scale btn-primary-shadow">
+                        Revanche
+                      </button>
+                      <button id="overlayCloseBtn" type="button" class="min-h-[44px] rounded-[12px] bg-black/[0.06] dark:bg-white/[0.1] font-semibold text-[14px] press-scale">
+                        Fechar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Barra do Jogador -->
+              <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[18px] bg-ios-card dark:bg-ios-cardDark surface-card-sm">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img id="playerAvatar" src="https://api.dicebear.com/9.x/notionists/svg?seed=Xadrez" alt="Seu avatar" class="w-9 h-9 rounded-full img-outline bg-white object-cover shrink-0" />
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span id="playerName" class="text-[14px] font-semibold truncate">Convidado</span>
+                      <span id="playerElo" class="text-[12px] font-medium text-ios-secondary tabular-nums">1200</span>
+                    </div>
+                    <div id="playerCaptured" class="text-[12px] text-ios-secondary flex items-center gap-1 min-h-[16px]"></div>
+                  </div>
+                </div>
+                <div id="clockBottom" class="px-3 py-1.5 rounded-[10px] bg-black/[0.06] dark:bg-white/[0.08] font-bold text-[16px] tabular-nums tracking-tight min-w-[74px] text-center">
+                  03:00
+                </div>
+              </div>
+            </div>
+
+            <!-- Coluna de Controles / Matchmaking / Histórico -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+              <!-- Card de Seleção de Tempo & Matchmaking -->
+              <div class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] p-4 surface-card flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-[17px] font-bold tracking-tight">Nova Partida</h2>
+                  <span id="turnBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-black/[0.05] dark:bg-white/[0.08]">
+                    <span class="w-2 h-2 rounded-full bg-ios-green"></span>
+                    <span>Pronto</span>
+                  </span>
+                </div>
+
+                <!-- Categorias de Tempo -->
+                <div class="space-y-3">
+                  <div>
+                    <div class="text-[12px] font-semibold text-ios-secondary mb-1.5 flex items-center gap-1.5">
+                      <span>Bullet</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" data-tc="1+0" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-black/[0.04] dark:bg-white/[0.06]">1+0</button>
+                      <button type="button" data-tc="1+1" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-black/[0.04] dark:bg-white/[0.06]">1+1</button>
+                      <button type="button" data-tc="2+1" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-black/[0.04] dark:bg-white/[0.06]">2+1</button>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[12px] font-semibold text-ios-secondary mb-1.5">Blitz</div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" data-tc="3+0" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-ios-blue text-white btn-primary-shadow">3+0</button>
+                      <button type="button" data-tc="3+2" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-black/[0.04] dark:bg-white/[0.06]">3+2</button>
+                      <button type="button" data-tc="5+0" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-black/[0.04] dark:bg-white/[0.06]">5+0</button>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[12px] font-semibold text-ios-secondary mb-1.5">Rápida</div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" data-tc="10+0" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-black/[0.04] dark:bg-white/[0.06]">10+0</button>
+                      <button type="button" data-tc="15+10" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-black/[0.04] dark:bg-white/[0.06]">15+10</button>
+                      <button type="button" data-tc="30+0" class="tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale bg-black/[0.04] dark:bg-white/[0.06]">30+0</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Botão principal Matchmaking -->
+                <button id="findMatchBtn" type="button" class="w-full min-h-[48px] rounded-[14px] bg-ios-blue dark:bg-ios-blueDark text-white font-semibold text-[15px] press-scale btn-primary-shadow flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                  <span id="findMatchText">Jogar contra Aleatório</span>
+                </button>
+
+                <!-- Multiplayer Online em Tempo Real (Salas Firestore) -->
+                <div class="pt-3 border-t border-black/[0.08] dark:border-white/[0.1] space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[12px] font-semibold text-ios-secondary">Multiplayer Online (Salas)</span>
+                    <span id="mpStatusPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/[0.06] dark:bg-white/[0.08] text-ios-secondary">Modo Demo</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button id="createRoomBtn" type="button" class="min-h-[40px] rounded-[12px] bg-ios-blue/10 dark:bg-ios-blueDark/15 text-ios-blue dark:text-ios-blueDark text-[13px] font-semibold press-scale">
+                      Criar Sala
+                    </button>
+                    <button id="copyRoomBtn" type="button" class="min-h-[40px] rounded-[12px] bg-black/[0.05] dark:bg-white/[0.08] text-[13px] font-semibold press-scale disabled:opacity-40" disabled>
+                      Copiar Código
+                    </button>
+                  </div>
+                  <div id="activeRoomBanner" class="hidden px-3 py-2 rounded-[12px] bg-ios-green/10 text-ios-green text-[12px] font-semibold flex items-center justify-between gap-2">
+                    <span>Sala ativa: <strong id="activeRoomCode" class="tabular-nums tracking-wider">------</strong></span>
+                    <button id="leaveRoomBtn" type="button" class="underline text-[11px] press-scale">Sair</button>
+                  </div>
+                  <form id="joinRoomForm" class="flex gap-2">
+                    <input id="joinRoomInput" type="text" maxlength="6" placeholder="Código (ex: AB12CD)" class="flex-1 min-h-[40px] px-3 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.07] text-[13px] font-semibold uppercase tracking-wider outline-none" />
+                    <button type="submit" class="min-h-[40px] px-4 rounded-[12px] bg-black dark:bg-white text-white dark:text-black text-[13px] font-semibold press-scale shrink-0">
+                      Entrar
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Ações durante partida -->
+                <div class="grid grid-cols-3 gap-2">
+                  <button id="flipBoardBtn" type="button" class="min-h-[40px] rounded-[12px] bg-black/[0.05] dark:bg-white/[0.08] text-[13px] font-semibold press-scale flex items-center justify-center gap-1.5" title="Girar tabuleiro">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+                    <span>Girar</span>
+                  </button>
+                  <button id="drawOfferBtn" type="button" class="min-h-[40px] rounded-[12px] bg-black/[0.05] dark:bg-white/[0.08] text-[13px] font-semibold press-scale disabled:opacity-40" disabled>
+                    Empate
+                  </button>
+                  <button id="resignBtn" type="button" class="min-h-[40px] rounded-[12px] bg-ios-red/10 text-ios-red text-[13px] font-semibold press-scale disabled:opacity-40" disabled>
+                    Desistir
+                  </button>
+                </div>
+              </div>
+
+              <!-- Histórico de Lances -->
+              <div class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] p-4 surface-card">
+                <div class="flex items-center justify-between mb-2.5">
+                  <h3 class="text-[15px] font-semibold">Lances</h3>
+                  <span id="moveCountLabel" class="text-[12px] text-ios-secondary tabular-nums">0 lances</span>
+                </div>
+                <div id="moveHistoryList" class="max-h-44 overflow-y-auto pr-1 text-[13px] tabular-nums space-y-1">
+                  <p class="text-ios-secondary text-[13px]">Nenhum lance ainda. Inicie uma partida!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA: AMIGOS -->
+        <section id="tab-friends" class="tab-panel hidden">
+          <div class="max-w-2xl mx-auto flex flex-col gap-5">
+            <div>
+              <h1 class="text-[26px] font-bold tracking-tight">Amigos</h1>
+              <p class="text-[14px] text-ios-secondary mt-0.5">Adicione jogadores e desafie para uma partida direta.</p>
+            </div>
+
+            <!-- Adicionar amigo -->
+            <form id="addFriendForm" class="bg-ios-card dark:bg-ios-cardDark rounded-[22px] p-4 surface-card flex flex-col sm:flex-row gap-2.5">
+              <input id="friendInput" type="text" placeholder="Nome, e-mail ou ID do jogador" class="flex-1 min-h-[44px] px-3.5 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.07] text-[14px] outline-none" />
+              <button type="submit" class="min-h-[44px] px-5 rounded-[12px] bg-ios-blue dark:bg-ios-blueDark text-white font-semibold text-[14px] press-scale btn-primary-shadow shrink-0">
+                Adicionar
+              </button>
+            </form>
+
+            <!-- Lista de Amigos -->
+            <div class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] p-4 surface-card">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="text-[15px] font-semibold">Lista de Amigos</h2>
+                <span id="friendsCount" class="text-[12px] text-ios-secondary tabular-nums">0</span>
+              </div>
+              <div id="friendsList" class="divide-y divide-black/[0.06] dark:divide-white/[0.08]"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA: PERFIL -->
+        <section id="tab-profile" class="tab-panel hidden">
+          <div class="max-w-2xl mx-auto flex flex-col gap-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h1 class="text-[26px] font-bold tracking-tight">Perfil</h1>
+                <p class="text-[14px] text-ios-secondary mt-0.5">Sua conta, estatísticas e ratings por ritmo.</p>
+              </div>
+              <button id="authActionBtn" type="button" class="min-h-[42px] px-4 rounded-[12px] bg-ios-blue dark:bg-ios-blueDark text-white font-semibold text-[14px] press-scale btn-primary-shadow flex items-center gap-2">
+                <span>Entrar com Google</span>
+              </button>
+            </div>
+
+            <!-- Cartão de Estatísticas Elo -->
+            <div class="grid grid-cols-3 gap-3">
+              <div class="bg-ios-card dark:bg-ios-cardDark rounded-[20px] p-4 surface-card-sm text-center">
+                <div class="text-[12px] font-semibold text-ios-secondary">Bullet</div>
+                <div id="eloBullet" class="text-[24px] font-bold tabular-nums mt-1">1200</div>
+              </div>
+              <div class="bg-ios-card dark:bg-ios-cardDark rounded-[20px] p-4 surface-card-sm text-center">
+                <div class="text-[12px] font-semibold text-ios-secondary">Blitz</div>
+                <div id="eloBlitz" class="text-[24px] font-bold tabular-nums mt-1">1200</div>
+              </div>
+              <div class="bg-ios-card dark:bg-ios-cardDark rounded-[20px] p-4 surface-card-sm text-center">
+                <div class="text-[12px] font-semibold text-ios-secondary">Rápida</div>
+                <div id="eloRapid" class="text-[24px] font-bold tabular-nums mt-1">1200</div>
+              </div>
+            </div>
+
+            <!-- Vitórias / Empates / Derrotas -->
+            <div class="bg-ios-card dark:bg-ios-cardDark rounded-[20px] p-4 surface-card-sm grid grid-cols-3 text-center">
+              <div>
+                <div class="text-[12px] text-ios-secondary">Vitórias</div>
+                <div id="statWins" class="text-[20px] font-bold text-ios-green tabular-nums mt-0.5">0</div>
+              </div>
+              <div class="border-x border-black/[0.06] dark:border-white/[0.08]">
+                <div class="text-[12px] text-ios-secondary">Empates</div>
+                <div id="statDraws" class="text-[20px] font-bold tabular-nums mt-0.5">0</div>
+              </div>
+              <div>
+                <div class="text-[12px] text-ios-secondary">Derrotas</div>
+                <div id="statLosses" class="text-[20px] font-bold text-ios-red tabular-nums mt-0.5">0</div>
+              </div>
+            </div>
+
+            <!-- Edição de Perfil -->
+            <form id="profileForm" class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] p-5 surface-card flex flex-col gap-4">
+              <div class="flex items-center gap-4">
+                <img id="profilePreviewAvatar" src="https://api.dicebear.com/9.x/notionists/svg?seed=Xadrez" alt="Sua foto de perfil" class="w-16 h-16 rounded-full img-outline bg-white object-cover shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <div class="text-[14px] font-semibold">Escolha um avatar</div>
+                  <div id="avatarPicker" class="flex items-center gap-2 mt-2 overflow-x-auto pb-1"></div>
+                </div>
+              </div>
+
+              <div>
+                <label for="profileNameInput" class="block text-[13px] font-semibold mb-1.5">Nome</label>
+                <input id="profileNameInput" type="text" maxlength="32" class="w-full min-h-[44px] px-3.5 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.07] text-[15px] outline-none" placeholder="Seu nome" />
+              </div>
+
+              <div>
+                <label for="profileBioInput" class="block text-[13px] font-semibold mb-1.5">Bio</label>
+                <textarea id="profileBioInput" rows="2" maxlength="120" class="w-full p-3.5 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.07] text-[15px] outline-none resize-none" placeholder="Conte um pouco sobre seu estilo de jogo"></textarea>
+              </div>
+
+              <div>
+                <label for="profilePhotoUrlInput" class="block text-[13px] font-semibold mb-1.5">URL da Foto (opcional)</label>
+                <input id="profilePhotoUrlInput" type="url" class="w-full min-h-[44px] px-3.5 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.07] text-[14px] outline-none" placeholder="https://..." />
+              </div>
+
+              <button type="submit" class="w-full min-h-[46px] rounded-[14px] bg-ios-blue dark:bg-ios-blueDark text-white font-semibold text-[15px] press-scale btn-primary-shadow">
+                Salvar Perfil
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ABA: CONFIGURAÇÕES -->
+        <section id="tab-settings" class="tab-panel hidden">
+          <div class="max-w-2xl mx-auto flex flex-col gap-5">
+            <div>
+              <h1 class="text-[26px] font-bold tracking-tight">Configurações</h1>
+              <p class="text-[14px] text-ios-secondary mt-0.5">Personalize o tabuleiro, tema visual e preferências de jogo.</p>
+            </div>
+
+            <!-- Temas de Tabuleiro -->
+            <div class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] p-5 surface-card">
+              <h2 class="text-[15px] font-semibold mb-3">Tema do Tabuleiro</h2>
+              <div id="boardThemeGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- Preferências -->
+            <div class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] divide-y divide-black/[0.06] dark:divide-white/[0.08] surface-card overflow-hidden">
+              <div class="p-4 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[15px] font-medium">Modo Escuro</div>
+                  <div class="text-[12px] text-ios-secondary">Adapta a interface para ambientes com pouca luz.</div>
+                </div>
+                <button id="toggleDarkMode" type="button" role="switch" aria-checked="false" class="w-12 h-7 rounded-full bg-black/15 dark:bg-ios-blueDark relative transition-[background-color] duration-200 press-scale shrink-0">
+                  <span class="switch-knob absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"></span>
+                </button>
+              </div>
+
+              <div class="p-4 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[15px] font-medium">Mostrar coordenadas</div>
+                  <div class="text-[12px] text-ios-secondary">Exibe letras (a-h) e números (1-8) nas bordas.</div>
+                </div>
+                <button id="toggleCoords" type="button" role="switch" aria-checked="true" class="w-12 h-7 rounded-full bg-ios-blue relative transition-[background-color] duration-200 press-scale shrink-0">
+                  <span class="switch-knob absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow translate-x-5 transition-transform duration-200"></span>
+                </button>
+              </div>
+
+              <div class="p-4 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[15px] font-medium">Destacar lances legais</div>
+                  <div class="text-[12px] text-ios-secondary">Mostra pontos suaves nas casas permitidas.</div>
+                </div>
+                <button id="toggleLegalHints" type="button" role="switch" aria-checked="true" class="w-12 h-7 rounded-full bg-ios-blue relative transition-[background-color] duration-200 press-scale shrink-0">
+                  <span class="switch-knob absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow translate-x-5 transition-transform duration-200"></span>
+                </button>
+              </div>
+
+              <div class="p-4 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[15px] font-medium">Som dos lances</div>
+                  <div class="text-[12px] text-ios-secondary">Efeito tátil de madeira sintetizado no navegador.</div>
+                </div>
+                <button id="toggleSound" type="button" role="switch" aria-checked="true" class="w-12 h-7 rounded-full bg-ios-blue relative transition-[background-color] duration-200 press-scale shrink-0">
+                  <span class="switch-knob absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow translate-x-5 transition-transform duration-200"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Tab Bar Inferior Mobile -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 ios-glass border-t border-black/[0.08] dark:border-white/[0.12] pb-safe" aria-label="Navegação móvel">
+      <div class="grid grid-cols-4 h-[58px] px-2">
+        <button type="button" data-nav="play" class="nav-btn min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-ios-blue dark:text-ios-blueDark press-scale">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          <span class="text-[11px] font-medium">Jogar</span>
+        </button>
+        <button type="button" data-nav="friends" class="nav-btn min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-ios-secondary press-scale">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <span class="text-[11px] font-medium">Amigos</span>
+        </button>
+        <button type="button" data-nav="profile" class="nav-btn min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-ios-secondary press-scale">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+          <span class="text-[11px] font-medium">Perfil</span>
+        </button>
+        <button type="button" data-nav="settings" class="nav-btn min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-ios-secondary press-scale">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="text-[11px] font-medium">Config</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Modal de Promoção de Peão -->
+  <div id="promotionModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[4px] flex items-center justify-center p-4">
+    <div class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] p-5 max-w-xs w-full surface-card animate-modal text-center">
+      <h3 class="text-[17px] font-bold mb-3">Promover Peão</h3>
+      <div id="promotionChoices" class="grid grid-cols-4 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Desafio a Amigo -->
+  <div id="challengeModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[4px] flex items-center justify-center p-4">
+    <div class="bg-ios-card dark:bg-ios-cardDark rounded-[24px] p-5 max-w-xs w-full surface-card animate-modal">
+      <h3 class="text-[18px] font-bold tracking-tight">Desafiar Amigo</h3>
+      <p id="challengeTargetName" class="text-[13px] text-ios-secondary mt-1 mb-4">Escolha o ritmo da partida.</p>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button type="button" data-ch-tc="1+0" class="ch-tc-btn min-h-[42px] rounded-[12px] bg-black/[0.05] dark:bg-white/[0.08] font-semibold text-[13px] tabular-nums press-scale">1+0</button>
+        <button type="button" data-ch-tc="3+0" class="ch-tc-btn min-h-[42px] rounded-[12px] bg-ios-blue text-white font-semibold text-[13px] tabular-nums press-scale">3+0</button>
+        <button type="button" data-ch-tc="10+0" class="ch-tc-btn min-h-[42px] rounded-[12px] bg-black/[0.05] dark:bg-white/[0.08] font-semibold text-[13px] tabular-nums press-scale">10+0</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="cancelChallengeBtn" type="button" class="min-h-[42px] rounded-[12px] bg-black/[0.06] dark:bg-white/[0.1] font-semibold text-[14px] press-scale">Cancelar</button>
+        <button id="confirmChallengeBtn" type="button" class="min-h-[42px] rounded-[12px] bg-ios-blue dark:bg-ios-blueDark text-white font-semibold text-[14px] press-scale btn-primary-shadow">Jogar Agora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificações -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================
+    // COLE SUAS CHAVES DO FIREBASE AQUI
+    // Console Firebase -> Configurações do Projeto -> Seus Apps (Web)
+    // =========================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const isFirebaseConfigured = () =>
+      firebaseConfig.apiKey &&
+      !firebaseConfig.apiKey.includes("YOUR_") &&
+      firebaseConfig.projectId &&
+      !firebaseConfig.projectId.includes("YOUR_");
+
+    let fbApp = null, fbAuth = null, fbDb = null, fbUser = null;
+    let roomUnsubscribe = null;
+
+    const initFirebase = async () => {
+      const pill = document.getElementById('mpStatusPill');
+      if (!isFirebaseConfigured()) {
+        if (pill) {
+          pill.textContent = 'Modo Demo';
+          pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/[0.06] dark:bg-white/[0.08] text-ios-secondary';
+        }
+        return;
+      }
+      try {
+        fbApp = initializeApp(firebaseConfig);
+        fbAuth = getAuth(fbApp);
+        fbDb = getFirestore(fbApp);
+
+        if (pill) {
+          pill.textContent = 'Firebase Ativo';
+          pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-ios-green/15 text-ios-green';
+        }
+
+        onAuthStateChanged(fbAuth, async (user) => {
+          fbUser = user;
+          if (user) {
+            state.profile.name = user.displayName || state.profile.name;
+            state.profile.avatar = user.photoURL || state.profile.avatar;
+            state.profile.isSignedIn = !user.isAnonymous;
+            syncProfileUI();
+            try {
+              const pRef = doc(fbDb, 'users', user.uid);
+              const snap = await getDoc(pRef);
+              if (snap.exists()) {
+                Object.assign(state.profile, snap.data());
+                syncProfileUI();
+              }
+            } catch (_) { /* Fallback local silencioso */ }
+          } else {
+            state.profile.isSignedIn = false;
+            syncProfileUI();
+          }
+        });
+      } catch (err) {
+        console.warn('Falha ao iniciar Firebase (usando Modo Demo):', err.message);
+      }
+    };
+
+    // =========================================================
+    // Estado Global
+    // =========================================================
+    const AVATARS = [
+      'https://api.dicebear.com/9.x/notionists/svg?seed=Xadrez',
+      'https://api.dicebear.com/9.x/notionists/svg?seed=Capivara',
+      'https://api.dicebear.com/9.x/notionists/svg?seed=Rainha',
+      'https://api.dicebear.com/9.x/notionists/svg?seed=Bispo',
+      'https://api.dicebear.com/9.x/notionists/svg?seed=Torre'
+    ];
+
+    const BOARD_THEMES = [
+      { id: 'classic', name: 'Clássico Verde', light: '#EEEED2', dark: '#769656' },
+      { id: 'walnut', name: 'Nogueira', light: '#F0D9B5', dark: '#B58863' },
+      { id: 'slate', name: 'Ardósia Azul', light: '#DCE5EE', dark: '#5B7894' },
+      { id: 'obsidian', name: 'Obsidiana', light: '#5C626B', dark: '#2C3036' },
+      { id: 'coral', name: 'Coral Suave', light: '#F3E5DC', dark: '#C27B66' },
+      { id: 'glass', name: 'Glass Translúcido', light: 'rgba(255,255,255,0.6)', dark: 'rgba(10,132,255,0.32)' }
+    ];
+
+    const state = {
+      activeTab: 'play',
+      selectedTC: '3+0',
+      boardTheme: 'classic',
+      showCoords: true,
+      showLegalHints: true,
+      soundEnabled: true,
+      darkMode: false,
+      flipped: false,
+      profile: {
+        name: 'Convidado',
+        bio: 'Jogando tranquilo no NationalChess.',
+        avatar: AVATARS[0],
+        isSignedIn: false,
+        elo: { bullet: 1200, blitz: 1200, rapid: 1200 },
+        stats: { wins: 0, draws: 0, losses: 0 }
+      },
+      friends: [
+        { id: 'f1', name: 'Juam Silva', elo: 1245, status: 'online', avatar: 'https://api.dicebear.com/9.x/notionists/svg?seed=Juam' },
+        { id: 'f2', name: 'Mariana Costa', elo: 1380, status: 'online', avatar: 'https://api.dicebear.com/9.x/notionists/svg?seed=Mariana' },
+        { id: 'f3', name: 'Lucas Ferreira', elo: 1120, status: 'offline', avatar: 'https://api.dicebear.com/9.x/notionists/svg?seed=Lucas' }
+      ],
+      challengeTarget: null,
+      challengeTC: '3+0'
+    };
+
+    // =========================================================
+    // Sintetizador de Áudio (Web Audio API - clique de madeira)
+    // =========================================================
+    let audioCtx = null;
+    function playSound(type = 'move') {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const now = audioCtx.currentTime;
+
+        if (type === 'capture') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.08);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        } else if (type === 'check') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(310, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.055);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        }
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } catch (_) {}
+    }
+
+    // =========================================================
+    // Peças de Xadrez SVG limpas
+    // =========================================================
+    function getPieceSVG(piece) {
+      if (!piece) return '';
+      const isWhite = piece === piece.toUpperCase();
+      const fill = isWhite ? '#FFFFFF' : '#1F2328';
+      const stroke = isWhite ? '#1F2328' : '#E5E7EB';
+      const p = piece.toLowerCase();
+      let paths = '';
+
+      if (p === 'p') {
+        paths = `<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/>`;
+      } else if (p === 'r') {
+        paths = `<path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5M34 14l-3 3H14l-3-3M31 17v12.5H14V17M31 29.5l1.5 2.5h-20l1.5-2.5"/>`;
+      } else if (p === 'n') {
+        paths = `<path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/>`;
+      } else if (p === 'b') {
+        paths = `<path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.5"/>`;
+      } else if (p === 'q') {
+        paths = `<path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/>`;
+      } else if (p === 'k') {
+        paths = `<path d="M22.5 11.63V6M20 8h5M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>`;
+      }
+
+      return `<svg class="piece-svg" viewBox="0 0 45 45" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+    }
+
+    // =========================================================
+    // Toast Notification
+    // =========================================================
+    function showToast(msg, tone = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const toneClass = tone === 'success' ? 'bg-ios-green text-white' :
+                        tone === 'error' ? 'bg-ios-red text-white' :
+                        'bg-ios-card dark:bg-ios-cardDark text-black dark:text-white surface-card';
+      el.className = `px-4 py-3 rounded-[14px] text-[13px] font-semibold animate-modal pointer-events-auto ${toneClass}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 200ms ease-out';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    // =========================================================
+    // Motor de Xadrez Completo
+    // =========================================================
+    const START_BOARD = [
+      ['r','n','b','q','k','b','n','r'],
+      ['p','p','p','p','p','p','p','p'],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      ['P','P','P','P','P','P','P','P'],
+      ['R','N','B','Q','K','B','N','R']
+    ];
+    const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+    const FILES = ['a','b','c','d','e','f','g','h'];
+
+    const game = {
+      board: START_BOARD.map(r => r.slice()),
+      turn: 'w',
+      active: false,
+      playerColor: 'w',
+      selected: null,
+      legalMoves: [],
+      lastMove: null,
+      enPassant: null,
+      castling: { wK: true, wQ: true, bK: true, bQ: true },
+      history: [],
+      capturedByWhite: [],
+      capturedByBlack: [],
+      clocks: { w: 180, b: 180 },
+      increment: 0,
+      timerId: null,
+      roomCode: null,
+      isOnline: false,
+      opponent: { name: 'Aguardando partida', elo: 1200, avatar: 'https://api.dicebear.com/9.x/notionists/svg?seed=MagnusBR' },
+      pendingPromotion: null
+    };
+
+    const isWhitePiece = p => p && p === p.toUpperCase();
+    const pieceColor = p => p ? (isWhitePiece(p) ? 'w' : 'b') : null;
+    const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+    function cloneBoard(b) {
+      return b.map(r => r.slice());
+    }
+
+    function findKing(board, color) {
+      const target = color === 'w' ? 'K' : 'k';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] === target) return [r, c];
+        }
+      }
+      return null;
+    }
+
+    function isSquareAttacked(board, r, c, byColor) {
+      const pawnDir = byColor === 'w' ? 1 : -1;
+      const pawnChar = byColor === 'w' ? 'P' : 'p';
+      for (const dc of [-1, 1]) {
+        const pr = r + pawnDir, pc = c + dc;
+        if (inBounds(pr, pc) && board[pr][pc] === pawnChar) return true;
+      }
+
+      const knightChar = byColor === 'w' ? 'N' : 'n';
+      const kJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for (const [dr, dc] of kJumps) {
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc) && board[nr][nc] === knightChar) return true;
+      }
+
+      const kingChar = byColor === 'w' ? 'K' : 'k';
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && board[nr][nc] === kingChar) return true;
+        }
+      }
+
+      const diagDirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+      for (const [dr, dc] of diagDirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (pieceColor(p) === byColor && (p.toLowerCase() === 'b' || p.toLowerCase() === 'q')) return true;
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+
+      const orthDirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      for (const [dr, dc] of orthDirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (pieceColor(p) === byColor && (p.toLowerCase() === 'r' || p.toLowerCase() === 'q')) return true;
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+      return false;
+    }
+
+    function isInCheck(board, color) {
+      const kp = findKing(board, color);
+      if (!kp) return false;
+      return isSquareAttacked(board, kp[0], kp[1], color === 'w' ? 'b' : 'w');
+    }
+
+    function generatePseudoMoves(board, r, c, castling, enPassant) {
+      const p = board[r][c];
+      if (!p) return [];
+      const color = pieceColor(p);
+      const type = p.toLowerCase();
+      const moves = [];
+
+      if (type === 'p') {
+        const dir = color === 'w' ? -1 : 1;
+        const startRow = color === 'w' ? 6 : 1;
+        if (inBounds(r + dir, c) && !board[r + dir][c]) {
+          moves.push({ fr: r, fc: c, tr: r + dir, tc: c });
+          if (r === startRow && !board[r + 2 * dir][c]) {
+            moves.push({ fr: r, fc: c, tr: r + 2 * dir, tc: c, isDoublePawn: true });
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + dir, nc = c + dc;
+          if (!inBounds(nr, nc)) continue;
+          if (board[nr][nc] && pieceColor(board[nr][nc]) !== color) {
+            moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+          } else if (enPassant && enPassant.r === nr && enPassant.c === nc) {
+            moves.push({ fr: r, fc: c, tr: nr, tc: nc, isEnPassant: true });
+          }
+        }
+      } else if (type === 'n') {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && pieceColor(board[nr][nc]) !== color) {
+            moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+          }
+        }
+      } else if (type === 'b' || type === 'r' || type === 'q') {
+        const dirs = [];
+        if (type !== 'r') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        if (type !== 'b') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            const target = board[nr][nc];
+            if (!target) {
+              moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+            } else {
+              if (pieceColor(target) !== color) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+      } else if (type === 'k') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && pieceColor(board[nr][nc]) !== color) {
+              moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+            }
+          }
+        }
+        const opp = color === 'w' ? 'b' : 'w';
+        const row = color === 'w' ? 7 : 0;
+        if (r === row && c === 4 && !isSquareAttacked(board, row, 4, opp)) {
+          if ((color === 'w' ? castling.wK : castling.bK) && !board[row][5] && !board[row][6] &&
+              !isSquareAttacked(board, row, 5, opp) && !isSquareAttacked(board, row, 6, opp)) {
+            moves.push({ fr: r, fc: c, tr: row, tc: 6, isCastle: 'K' });
+          }
+          if ((color === 'w' ? castling.wQ : castling.bQ) && !board[row][3] && !board[row][2] && !board[row][1] &&
+              !isSquareAttacked(board, row, 3, opp) && !isSquareAttacked(board, row, 2, opp)) {
+            moves.push({ fr: r, fc: c, tr: row, tc: 2, isCastle: 'Q' });
+          }
+        }
+      }
+      return moves;
+    }
+
+    function applyMoveToBoard(board, move, promoPiece = null) {
+      const nb = cloneBoard(board);
+      const p = nb[move.fr][move.fc];
+      nb[move.fr][move.fc] = null;
+      if (move.isEnPassant) {
+        nb[move.fr][move.tc] = null;
+      }
+      if (move.isCastle === 'K') {
+        nb[move.fr][5] = nb[move.fr][7];
+        nb[move.fr][7] = null;
+      } else if (move.isCastle === 'Q') {
+        nb[move.fr][3] = nb[move.fr][0];
+        nb[move.fr][0] = null;
+      }
+      nb[move.tr][move.tc] = promoPiece || p;
+      return nb;
+    }
+
+    function getLegalMovesForSquare(board, r, c, castling, enPassant) {
+      const p = board[r][c];
+      if (!p) return [];
+      const color = pieceColor(p);
+      return generatePseudoMoves(board, r, c, castling, enPassant).filter(m => {
+        const nb = applyMoveToBoard(board, m);
+        return !isInCheck(nb, color);
+      });
+    }
+
+    function getAllLegalMoves(board, color, castling, enPassant) {
+      const all = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (pieceColor(board[r][c]) === color) {
+            all.push(...getLegalMovesForSquare(board, r, c, castling, enPassant));
+          }
+        }
+      }
+      return all;
+    }
+
+    function toAlgebraic(move, piece, captured, inCheckAfter, isMate) {
+      if (move.isCastle === 'K') return isMate ? 'O-O#' : inCheckAfter ? 'O-O+' : 'O-O';
+      if (move.isCastle === 'Q') return isMate ? 'O-O-O#' : inCheckAfter ? 'O-O-O+' : 'O-O-O';
+      const pType = piece.toLowerCase();
+      const letter = pType === 'p' ? '' : pType.toUpperCase();
+      const cap = captured || move.isEnPassant ? (pType === 'p' ? FILES[move.fc] + 'x' : 'x') : '';
+      const dest = FILES[move.tc] + (8 - move.tr);
+      const suffix = isMate ? '#' : inCheckAfter ? '+' : '';
+      return letter + cap + dest + suffix;
+    }
+
+    function formatClock(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function updateClocksUI() {
+      const topColor = game.flipped ? 'w' : 'b';
+      const botColor = game.flipped ? 'b' : 'w';
+      const topEl = document.getElementById('clockTop');
+      const botEl = document.getElementById('clockBottom');
+      topEl.textContent = formatClock(game.clocks[topColor]);
+      botEl.textContent = formatClock(game.clocks[botColor]);
+
+      const activeCls = 'bg-ios-blue text-white btn-primary-shadow';
+      const idleCls = 'bg-black/[0.06] dark:bg-white/[0.08] text-black dark:text-white';
+      [topEl, botEl].forEach((el, idx) => {
+        const col = idx === 0 ? topColor : botColor;
+        const isTurn = game.active && game.turn === col;
+        el.className = `px-3 py-1.5 rounded-[10px] font-bold text-[16px] tabular-nums tracking-tight min-w-[74px] text-center ${isTurn ? activeCls : idleCls}`;
+      });
+    }
+
+    function startTimer() {
+      stopTimer();
+      game.timerId = setInterval(() => {
+        if (!game.active) return;
+        game.clocks[game.turn] -= 1;
+        updateClocksUI();
+        if (game.clocks[game.turn] <= 0) {
+          game.clocks[game.turn] = 0;
+          updateClocksUI();
+          endGame(game.turn === 'w' ? 'Vitória das Pretas' : 'Vitória das Brancas', 'Tempo esgotado!', game.turn !== game.playerColor ? 'win' : 'loss');
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (game.timerId) {
+        clearInterval(game.timerId);
+        game.timerId = null;
+      }
+    }
+
+    function getCategory(tc) {
+      const mins = parseInt(tc.split('+')[0], 10);
+      if (mins <= 2) return 'bullet';
+      if (mins <= 5) return 'blitz';
+      return 'rapid';
+    }
+
+    function startNewMatch(tc, opp = null) {
+      const [mins, inc] = tc.split('+').map(Number);
+      game.board = START_BOARD.map(r => r.slice());
+      game.turn = 'w';
+      game.active = true;
+      game.playerColor = 'w';
+      game.selected = null;
+      game.legalMoves = [];
+      game.lastMove = null;
+      game.enPassant = null;
+      game.castling = { wK: true, wQ: true, bK: true, bQ: true };
+      game.history = [];
+      game.capturedByWhite = [];
+      game.capturedByBlack = [];
+      game.clocks = { w: mins * 60, b: mins * 60 };
+      game.increment = inc;
+      game.flipped = false;
+      game.isOnline = false;
+      game.roomCode = null;
+      if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
+      document.getElementById('activeRoomBanner').classList.add('hidden');
+      document.getElementById('copyRoomBtn').disabled = true;
+      game.opponent = opp || {
+        name: ['Rafael_BR', 'BeatrizX', 'PedroTático', 'CamilaChess'][Math.floor(Math.random() * 4)],
+        elo: 1150 + Math.floor(Math.random() * 200),
+        avatar: `https://api.dicebear.com/9.x/notionists/svg?seed=${Math.random().toString(36).slice(2,7)}`
+      };
+
+      document.getElementById('opponentName').textContent = game.opponent.name;
+      document.getElementById('opponentElo').textContent = game.opponent.elo;
+      document.getElementById('opponentAvatar').src = game.opponent.avatar;
+      document.getElementById('boardOverlay').classList.add('hidden');
+      document.getElementById('resignBtn').disabled = false;
+      document.getElementById('drawOfferBtn').disabled = false;
+      document.getElementById('findMatchText').textContent = 'Nova Partida';
+      renderBoard();
+      renderMoveHistory();
+      updateTurnBadge();
+      updateClocksUI();
+      startTimer();
+      playSound('move');
+      showToast(`Partida ${tc} iniciada contra ${game.opponent.name}!`, 'success');
+    }
+
+    function endGame(title, subtitle, resultType) {
+      game.active = false;
+      stopTimer();
+      document.getElementById('resignBtn').disabled = true;
+      document.getElementById('drawOfferBtn').disabled = true;
+      document.getElementById('overlayTitle').textContent = title;
+      document.getElementById('overlaySubtitle').textContent = subtitle;
+      document.getElementById('boardOverlay').classList.remove('hidden');
+
+      const cat = getCategory(state.selectedTC);
+      if (resultType === 'win') {
+        state.profile.stats.wins += 1;
+        state.profile.elo[cat] += 12;
+      } else if (resultType === 'loss') {
+        state.profile.stats.losses += 1;
+        state.profile.elo[cat] = Math.max(400, state.profile.elo[cat] - 10);
+      } else {
+        state.profile.stats.draws += 1;
+      }
+      syncProfileUI();
+      updateTurnBadge();
+    }
+
+    function executeMove(move, promoChoice = null) {
+      const piece = game.board[move.fr][move.fc];
+      const color = pieceColor(piece);
+      let captured = game.board[move.tr][move.tc];
+      if (move.isEnPassant) captured = game.board[move.fr][move.tc];
+
+      if (captured) {
+        if (color === 'w') game.capturedByWhite.push(captured);
+        else game.capturedByBlack.push(captured);
+      }
+
+      if (piece === 'K') { game.castling.wK = false; game.castling.wQ = false; }
+      if (piece === 'k') { game.castling.bK = false; game.castling.bQ = false; }
+      if (move.fr === 7 && move.fc === 0) game.castling.wQ = false;
+      if (move.fr === 7 && move.fc === 7) game.castling.wK = false;
+      if (move.fr === 0 && move.fc === 0) game.castling.bQ = false;
+      if (move.fr === 0 && move.fc === 7) game.castling.bK = false;
+
+      const finalPromo = promoChoice ? (color === 'w' ? promoChoice.toUpperCase() : promoChoice.toLowerCase()) : null;
+      game.board = applyMoveToBoard(game.board, move, finalPromo);
+      game.enPassant = move.isDoublePawn ? { r: (move.fr + move.tr) / 2, c: move.fc } : null;
+      game.lastMove = move;
+      game.clocks[color] += game.increment;
+      game.turn = color === 'w' ? 'b' : 'w';
+      game.selected = null;
+      game.legalMoves = [];
+
+      const inCheckAfter = isInCheck(game.board, game.turn);
+      const nextLegal = getAllLegalMoves(game.board, game.turn, game.castling, game.enPassant);
+      const isMate = inCheckAfter && nextLegal.length === 0;
+      const isStalemate = !inCheckAfter && nextLegal.length === 0;
+
+      game.history.push(toAlgebraic(move, piece, captured, inCheckAfter, isMate));
+
+      if (isMate || inCheckAfter) playSound('check');
+      else if (captured) playSound('capture');
+      else playSound('move');
+
+      renderBoard();
+      renderMoveHistory();
+      updateCapturedUI();
+      updateClocksUI();
+      updateTurnBadge();
+
+      if (isMate) {
+        const wWon = game.turn === 'b';
+        endGame(wWon ? 'Xeque-mate! Brancas vencem' : 'Xeque-mate! Pretas vencem', 'Ótima partida.', wWon ? 'win' : 'loss');
+        return;
+      }
+      if (isStalemate) {
+        endGame('Empate por Afogamento', 'Nenhum lance legal disponível.', 'draw');
+        return;
+      }
+
+      if (game.isOnline && game.roomCode && fbDb) {
+        try {
+          updateDoc(doc(fbDb, 'games', game.roomCode), {
+            board: JSON.stringify(game.board),
+            turn: game.turn,
+            lastMove: game.lastMove,
+            enPassant: game.enPassant,
+            castling: game.castling,
+            history: game.history,
+            capturedByWhite: game.capturedByWhite,
+            capturedByBlack: game.capturedByBlack,
+            clocks: game.clocks,
+            updatedAt: serverTimestamp()
+          });
+        } catch (err) {
+          showToast('Erro ao sincronizar lance online.', 'error');
+        }
+        return;
+      }
+
+      if (game.active && game.turn !== game.playerColor) {
+        setTimeout(makeBotMove, 480 + Math.random() * 520);
+      }
+    }
+
+    function makeBotMove() {
+      if (!game.active || game.turn === game.playerColor) return;
+      const moves = getAllLegalMoves(game.board, game.turn, game.castling, game.enPassant);
+      if (!moves.length) return;
+      moves.sort((a, b) => {
+        const va = game.board[a.tr][a.tc] ? PIECE_VALUES[game.board[a.tr][a.tc].toLowerCase()] : 0;
+        const vb = game.board[b.tr][b.tc] ? PIECE_VALUES[game.board[b.tr][b.tc].toLowerCase()] : 0;
+        return vb - va + (Math.random() - 0.5) * 1.4;
+      });
+      const chosen = moves[0];
+      const movingPiece = game.board[chosen.fr][chosen.fc];
+      const isPromo = movingPiece.toLowerCase() === 'p' && (chosen.tr === 0 || chosen.tr === 7);
+      executeMove(chosen, isPromo ? 'q' : null);
+    }
+
+    function openPromotionModal(move) {
+      game.pendingPromotion = move;
+      const modal = document.getElementById('promotionModal');
+      const wrap = document.getElementById('promotionChoices');
+      wrap.innerHTML = '';
+      ['Q', 'R', 'B', 'N'].forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'aspect-square rounded-[14px] bg-black/[0.05] dark:bg-white/[0.08] flex items-center justify-center p-2 press-scale';
+        btn.innerHTML = getPieceSVG(p);
+        btn.addEventListener('click', () => {
+          modal.classList.add('hidden');
+          executeMove(game.pendingPromotion, p);
+          game.pendingPromotion = null;
+        });
+        wrap.appendChild(btn);
+      });
+      modal.classList.remove('hidden');
+    }
+
+    function handleSquareClick(r, c) {
+      if (!game.active || game.turn !== game.playerColor) return;
+      const clickedPiece = game.board[r][c];
+
+      if (game.selected) {
+        const match = game.legalMoves.find(m => m.tr === r && m.tc === c);
+        if (match) {
+          const moving = game.board[match.fr][match.fc];
+          if (moving.toLowerCase() === 'p' && (match.tr === 0 || match.tr === 7)) {
+            openPromotionModal(match);
+          } else {
+            executeMove(match);
+          }
+          return;
+        }
+      }
+
+      if (clickedPiece && pieceColor(clickedPiece) === game.playerColor) {
+        game.selected = { r, c };
+        game.legalMoves = getLegalMovesForSquare(game.board, r, c, game.castling, game.enPassant);
+      } else {
+        game.selected = null;
+        game.legalMoves = [];
+      }
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('chessBoard');
+      boardEl.innerHTML = '';
+      const checkKing = isInCheck(game.board, game.turn) ? findKing(game.board, game.turn) : null;
+
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < 8; j++) {
+          const r = game.flipped ? 7 - i : i;
+          const c = game.flipped ? 7 - j : j;
+          const isLight = (r + c) % 2 === 0;
+          const sq = document.createElement('div');
+          sq.className = `chess-square ${isLight ? 'light' : 'dark'}`;
+          sq.setAttribute('role', 'gridcell');
+
+          if (game.selected && game.selected.r === r && game.selected.c === c) sq.classList.add('is-selected');
+          if (game.lastMove && ((game.lastMove.fr === r && game.lastMove.fc === c) || (game.lastMove.tr === r && game.lastMove.tc === c))) {
+            sq.classList.add('is-last-move');
+          }
+          if (checkKing && checkKing[0] === r && checkKing[1] === c) sq.classList.add('is-in-check');
+
+          if (state.showCoords) {
+            if (j === 0) {
+              const rankLbl = document.createElement('span');
+              rankLbl.className = 'coord-rank';
+              rankLbl.textContent = String(8 - r);
+              sq.appendChild(rankLbl);
+            }
+            if (i === 7) {
+              const fileLbl = document.createElement('span');
+              fileLbl.className = 'coord-file';
+              fileLbl.textContent = FILES[c];
+              sq.appendChild(fileLbl);
+            }
+          }
+
+          if (state.showLegalHints) {
+            const lm = game.legalMoves.find(m => m.tr === r && m.tc === c);
+            if (lm) {
+              const hint = document.createElement('span');
+              hint.className = game.board[r][c] ? 'legal-ring' : 'legal-dot';
+              sq.appendChild(hint);
+            }
+          }
+
+          const piece = game.board[r][c];
+          if (piece) {
+            sq.insertAdjacentHTML('beforeend', getPieceSVG(piece));
+          }
+
+          sq.addEventListener('click', () => handleSquareClick(r, c));
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
+    function renderMoveHistory() {
+      const list = document.getElementById('moveHistoryList');
+      document.getElementById('moveCountLabel').textContent = `${game.history.length} lances`;
+      if (!game.history.length) {
+        list.innerHTML = '<p class="text-ios-secondary text-[13px]">Nenhum lance ainda. Inicie uma partida!</p>';
+        return;
+      }
+      list.innerHTML = '';
+      for (let i = 0; i < game.history.length; i += 2) {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 px-2 py-1 rounded-[8px] odd:bg-black/[0.03] dark:odd:bg-white/[0.04]';
+        row.innerHTML = `<span class="col-span-2 text-ios-secondary">${Math.floor(i / 2) + 1}.</span><span class="col-span-5 font-semibold">${game.history[i]}</span><span class="col-span-5 font-semibold">${game.history[i + 1] || ''}</span>`;
+        list.appendChild(row);
+      }
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function updateCapturedUI() {
+      const matW = game.capturedByWhite.reduce((s, p) => s + PIECE_VALUES[p.toLowerCase()], 0);
+      const matB = game.capturedByBlack.reduce((s, p) => s + PIECE_VALUES[p.toLowerCase()], 0);
+      const diff = matW - matB;
+      const topEl = document.getElementById('opponentCaptured');
+      const botEl = document.getElementById('playerCaptured');
+      botEl.textContent = diff > 0 ? `+${diff} material` : '';
+      topEl.textContent = diff < 0 ? `+${Math.abs(diff)} material` : '';
+    }
+
+    function updateTurnBadge() {
+      const badge = document.getElementById('turnBadge');
+      if (!game.active) {
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ios-secondary"></span><span>Pronto</span>';
+      } else if (game.turn === 'w') {
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ios-green animate-pulse-soft"></span><span>Vez das Brancas</span>';
+      } else {
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ios-amber animate-pulse-soft"></span><span>Pensando...</span>';
+      }
+    }
+
+    // =========================================================
+    // UI Sync: Perfil, Amigos, Config e Navegação
+    // =========================================================
+    function syncProfileUI() {
+      const p = state.profile;
+      document.getElementById('sidebarName').textContent = p.name;
+      document.getElementById('sidebarAvatar').src = p.avatar;
+      document.getElementById('sidebarAuthLabel').textContent = p.isSignedIn ? 'Conta Google' : 'Modo Demo';
+      document.getElementById('playerName').textContent = p.name;
+      document.getElementById('playerAvatar').src = p.avatar;
+      document.getElementById('profilePreviewAvatar').src = p.avatar;
+      document.getElementById('profileNameInput').value = p.name;
+      document.getElementById('profileBioInput').value = p.bio;
+      document.getElementById('eloBullet').textContent = p.elo.bullet;
+      document.getElementById('eloBlitz').textContent = p.elo.blitz;
+      document.getElementById('eloRapid').textContent = p.elo.rapid;
+      document.getElementById('statWins').textContent = p.stats.wins;
+      document.getElementById('statDraws').textContent = p.stats.draws;
+      document.getElementById('statLosses').textContent = p.stats.losses;
+      document.getElementById('playerElo').textContent = p.elo[getCategory(state.selectedTC)];
+      document.getElementById('authActionBtn').textContent = p.isSignedIn ? 'Sair da Conta' : 'Entrar com Google';
+      document.getElementById('mobileAuthQuickBtn').textContent = p.isSignedIn ? 'Conta' : 'Entrar';
+    }
+
+    function renderAvatarPicker() {
+      const wrap = document.getElementById('avatarPicker');
+      wrap.innerHTML = '';
+      AVATARS.forEach(url => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-10 h-10 rounded-full overflow-hidden shrink-0 press-scale img-outline ${state.profile.avatar === url ? 'ring-2 ring-ios-blue' : ''}`;
+        btn.innerHTML = `<img src="${url}" alt="Avatar" class="w-full h-full object-cover bg-white" />`;
+        btn.addEventListener('click', () => {
+          state.profile.avatar = url;
+          syncProfileUI();
+          renderAvatarPicker();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderFriends() {
+      const list = document.getElementById('friendsList');
+      document.getElementById('friendsCount').textContent = `${state.friends.length} amigos`;
+      list.innerHTML = '';
+      state.friends.forEach(f => {
+        const row = document.createElement('div');
+        row.className = 'py-3 flex items-center justify-between gap-3';
+        const isOnline = f.status === 'online';
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${f.avatar}" alt="${f.name}" class="w-10 h-10 rounded-full img-outline bg-white object-cover shrink-0" />
+            <div class="min-w-0">
+              <div class="text-[15px] font-semibold truncate">${f.name}</div>
+              <div class="flex items-center gap-1.5 text-[12px] text-ios-secondary">
+                <span class="w-2 h-2 rounded-full ${isOnline ? 'bg-ios-green' : 'bg-ios-secondary'}"></span>
+                <span>${isOnline ? 'Online' : 'Offline'}</span>
+                <span>•</span>
+                <span class="tabular-nums">${f.elo} Elo</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="challenge-btn min-h-[38px] px-3.5 rounded-[11px] bg-ios-blue/10 dark:bg-ios-blueDark/15 text-ios-blue dark:text-ios-blueDark font-semibold text-[13px] press-scale shrink-0">
+            Desafiar
+          </button>
+        `;
+        row.querySelector('.challenge-btn').addEventListener('click', () => {
+          state.challengeTarget = f;
+          document.getElementById('challengeTargetName').textContent = `Escolha o ritmo contra ${f.name}.`;
+          document.getElementById('challengeModal').classList.remove('hidden');
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function renderBoardThemes() {
+      const grid = document.getElementById('boardThemeGrid');
+      grid.innerHTML = '';
+      BOARD_THEMES.forEach(t => {
+        const active = state.boardTheme === t.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-[16px] text-left press-scale bg-black/[0.03] dark:bg-white/[0.05] ${active ? 'ring-2 ring-ios-blue' : ''}`;
+        btn.innerHTML = `
+          <div class="grid grid-cols-2 grid-rows-2 w-full aspect-[2/1] rounded-[10px] overflow-hidden mb-2 img-outline">
+            <div style="background:${t.light}"></div>
+            <div style="background:${t.dark}"></div>
+            <div style="background:${t.dark}"></div>
+            <div style="background:${t.light}"></div>
+          </div>
+          <div class="text-[13px] font-semibold truncate">${t.name}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.boardTheme = t.id;
+          document.body.setAttribute('data-board-theme', t.id);
+          renderBoardThemes();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function setSwitchUI(id, checked) {
+      const btn = document.getElementById(id);
+      btn.setAttribute('aria-checked', String(checked));
+      btn.classList.toggle('bg-ios-blue', checked);
+      btn.classList.toggle('bg-black/15', !checked);
+      const knob = btn.querySelector('.switch-knob');
+      knob.classList.toggle('translate-x-5', checked);
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.classList.toggle('text-ios-blue', active);
+        btn.classList.toggle('dark:text-ios-blueDark', active);
+        btn.classList.toggle('bg-ios-blue/10', active && btn.closest('aside'));
+        btn.classList.toggle('dark:bg-ios-blueDark/15', active && btn.closest('aside'));
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-ios-secondary', !active);
+      });
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.nav));
+    });
+
+    document.querySelectorAll('.tc-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedTC = btn.dataset.tc;
+        document.querySelectorAll('.tc-pill').forEach(b => {
+          const isAct = b.dataset.tc === state.selectedTC;
+          b.className = `tc-pill min-h-[42px] rounded-[12px] text-[14px] font-semibold tabular-nums press-scale ${isAct ? 'bg-ios-blue text-white btn-primary-shadow' : 'bg-black/[0.04] dark:bg-white/[0.06]'}`;
+        });
+        syncProfileUI();
+        if (!game.active) {
+          const [m] = state.selectedTC.split('+').map(Number);
+          game.clocks = { w: m * 60, b: m * 60 };
+          updateClocksUI();
+        }
+      });
+    });
+
+    document.getElementById('findMatchBtn').addEventListener('click', () => startNewMatch(state.selectedTC));
+    document.getElementById('overlayRematchBtn').addEventListener('click', () => startNewMatch(state.selectedTC, game.opponent));
+    document.getElementById('overlayCloseBtn').addEventListener('click', () => document.getElementById('boardOverlay').classList.add('hidden'));
+    document.getElementById('flipBoardBtn').addEventListener('click', () => { game.flipped = !game.flipped; renderBoard(); updateClocksUI(); });
+    document.getElementById('resignBtn').addEventListener('click', () => endGame('Você desistiu', 'Vitória do oponente.', 'loss'));
+    document.getElementById('drawOfferBtn').addEventListener('click', () => {
+      endGame('Empate acordado', 'Ambos os jogadores aceitaram empate.', 'draw');
+    });
+
+    document.getElementById('addFriendForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('friendInput');
+      const val = input.value.trim();
+      if (!val) return;
+      state.friends.unshift({
+        id: 'f-' + Date.now(),
+        name: val,
+        elo: 1180 + Math.floor(Math.random() * 200),
+        status: 'online',
+        avatar: `https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(val)}`
+      });
+      input.value = '';
+      renderFriends();
+      showToast(`${val} adicionado aos amigos!`, 'success');
+    });
+
+    document.querySelectorAll('.ch-tc-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.challengeTC = btn.dataset.chTc;
+        document.querySelectorAll('.ch-tc-btn').forEach(b => {
+          const act = b.dataset.chTc === state.challengeTC;
+          b.className = `ch-tc-btn min-h-[42px] rounded-[12px] font-semibold text-[13px] tabular-nums press-scale ${act ? 'bg-ios-blue text-white' : 'bg-black/[0.05] dark:bg-white/[0.08]'}`;
+        });
+      });
+    });
+    document.getElementById('cancelChallengeBtn').addEventListener('click', () => document.getElementById('challengeModal').classList.add('hidden'));
+    document.getElementById('confirmChallengeBtn').addEventListener('click', () => {
+      document.getElementById('challengeModal').classList.add('hidden');
+      state.selectedTC = state.challengeTC;
+      switchTab('play');
+      startNewMatch(state.challengeTC, state.challengeTarget);
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = document.getElementById('profileNameInput').value.trim();
+      const bio = document.getElementById('profileBioInput').value.trim();
+      const customPhoto = document.getElementById('profilePhotoUrlInput').value.trim();
+      if (name) state.profile.name = name;
+      state.profile.bio = bio;
+      if (customPhoto) state.profile.avatar = customPhoto;
+      syncProfileUI();
+      if (fbDb && fbUser) {
+        try {
+          await setDoc(doc(fbDb, 'users', fbUser.uid), {
+            name: state.profile.name,
+            bio: state.profile.bio,
+            avatar: state.profile.avatar,
+            elo: state.profile.elo,
+            stats: state.profile.stats,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        } catch (_) {}
+      }
+      showToast('Perfil salvo com sucesso!', 'success');
+    });
+
+    async function handleAuthClick() {
+      if (fbAuth && state.profile.isSignedIn) {
+        await signOut(fbAuth);
+        state.profile.isSignedIn = false;
+        syncProfileUI();
+        showToast('Você saiu da conta.');
+        return;
+      }
+      if (!fbAuth) {
+        showToast('Cole suas chaves no firebaseConfig para ativar o login Google.', 'info');
+        return;
+      }
+      try {
+        await signInWithPopup(fbAuth, new GoogleAuthProvider());
+        showToast('Conectado com Google!', 'success');
+      } catch (_) {
+        showToast('Popup fechado. Continuando no modo Demo.', 'info');
+      }
+    }
+
+    // =========================================================
+    // Salas Multiplayer em Tempo Real (Firestore `games/{roomCode}`)
+    // =========================================================
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function listenToRoom(code) {
+      if (roomUnsubscribe) roomUnsubscribe();
+      roomUnsubscribe = onSnapshot(doc(fbDb, 'games', code), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (data.board) game.board = JSON.parse(data.board);
+        game.turn = data.turn || 'w';
+        game.lastMove = data.lastMove || null;
+        game.enPassant = data.enPassant || null;
+        game.castling = data.castling || { wK: true, wQ: true, bK: true, bQ: true };
+        game.history = data.history || [];
+        game.capturedByWhite = data.capturedByWhite || [];
+        game.capturedByBlack = data.capturedByBlack || [];
+        if (data.clocks) game.clocks = data.clocks;
+        game.active = data.status === 'active' || data.status === 'waiting';
+
+        const oppInfo = game.playerColor === 'w' ? data.blackPlayer : data.whitePlayer;
+        if (oppInfo) {
+          game.opponent = oppInfo;
+          document.getElementById('opponentName').textContent = oppInfo.name;
+          document.getElementById('opponentElo').textContent = oppInfo.elo || 1200;
+          document.getElementById('opponentAvatar').src = oppInfo.avatar;
+        }
+        renderBoard();
+        renderMoveHistory();
+        updateCapturedUI();
+        updateClocksUI();
+        updateTurnBadge();
+      }, (err) => {
+        console.warn('Erro no listener da sala:', err);
+      });
+    }
+
+    document.getElementById('createRoomBtn').addEventListener('click', async () => {
+      if (!fbDb) {
+        showToast('Modo Demo: cole suas chaves no firebaseConfig para salas online.', 'info');
+        return;
+      }
+      const code = generateRoomCode();
+      const [mins, inc] = state.selectedTC.split('+').map(Number);
+      game.roomCode = code;
+      game.isOnline = true;
+      game.playerColor = 'w';
+      game.flipped = false;
+      game.board = START_BOARD.map(r => r.slice());
+      game.turn = 'w';
+      game.clocks = { w: mins * 60, b: mins * 60 };
+      game.increment = inc;
+      game.history = [];
+      game.active = true;
+
+      try {
+        await setDoc(doc(fbDb, 'games', code), {
+          roomCode: code,
+          tc: state.selectedTC,
+          status: 'waiting',
+          board: JSON.stringify(game.board),
+          turn: 'w',
+          lastMove: null,
+          enPassant: null,
+          castling: { wK: true, wQ: true, bK: true, bQ: true },
+          history: [],
+          capturedByWhite: [],
+          capturedByBlack: [],
+          clocks: game.clocks,
+          whitePlayer: {
+            uid: fbUser?.uid || 'guest-w',
+            name: state.profile.name,
+            avatar: state.profile.avatar,
+            elo: state.profile.elo[getCategory(state.selectedTC)]
+          },
+          blackPlayer: null,
+          createdAt: serverTimestamp()
+        });
+        document.getElementById('activeRoomCode').textContent = code;
+        document.getElementById('activeRoomBanner').classList.remove('hidden');
+        document.getElementById('copyRoomBtn').disabled = false;
+        listenToRoom(code);
+        showToast(`Sala ${code} criada! Compartilhe o código.`, 'success');
+      } catch (err) {
+        showToast('Erro ao criar sala. Verifique as regras do Firestore.', 'error');
+      }
+    });
+
+    document.getElementById('joinRoomForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('joinRoomInput').value.trim().toUpperCase();
+      if (!code || code.length !== 6) {
+        showToast('Digite um código de 6 caracteres.', 'error');
+        return;
+      }
+      if (!fbDb) {
+        showToast('Modo Demo: cole suas chaves no firebaseConfig para entrar em salas.', 'info');
+        return;
+      }
+      try {
+        const ref = doc(fbDb, 'games', code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          showToast('Sala não encontrada.', 'error');
+          return;
+        }
+        game.roomCode = code;
+        game.isOnline = true;
+        game.playerColor = 'b';
+        game.flipped = true;
+        await updateDoc(ref, {
+          status: 'active',
+          blackPlayer: {
+            uid: fbUser?.uid || 'guest-b',
+            name: state.profile.name,
+            avatar: state.profile.avatar,
+            elo: state.profile.elo[getCategory(state.selectedTC)]
+          }
+        });
+        document.getElementById('activeRoomCode').textContent = code;
+        document.getElementById('activeRoomBanner').classList.remove('hidden');
+        document.getElementById('copyRoomBtn').disabled = false;
+        document.getElementById('joinRoomInput').value = '';
+        listenToRoom(code);
+        showToast(`Você entrou na sala ${code}!`, 'success');
+      } catch (err) {
+        showToast('Erro ao entrar na sala.', 'error');
+      }
+    });
+
+    document.getElementById('copyRoomBtn').addEventListener('click', () => {
+      if (!game.roomCode) return;
+      const ta = document.createElement('textarea');
+      ta.value = game.roomCode;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(`Código ${game.roomCode} copiado!`, 'success');
+    });
+
+    document.getElementById('leaveRoomBtn').addEventListener('click', () => {
+      if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
+      game.roomCode = null;
+      game.isOnline = false;
+      game.active = false;
+      document.getElementById('activeRoomBanner').classList.add('hidden');
+      document.getElementById('copyRoomBtn').disabled = true;
+      showToast('Você saiu da sala online.');
+    });
+
+    document.getElementById('authActionBtn').addEventListener('click', handleAuthClick);
+    document.getElementById('mobileAuthQuickBtn').addEventListener('click', () => switchTab('profile'));
+
+    document.getElementById('toggleDarkMode').addEventListener('click', () => {
+      state.darkMode = !state.darkMode;
+      document.documentElement.classList.toggle('dark', state.darkMode);
+      setSwitchUI('toggleDarkMode', state.darkMode);
+    });
+    document.getElementById('toggleCoords').addEventListener('click', () => {
+      state.showCoords = !state.showCoords;
+      setSwitchUI('toggleCoords', state.showCoords);
+      renderBoard();
+    });
+    document.getElementById('toggleLegalHints').addEventListener('click', () => {
+      state.showLegalHints = !state.showLegalHints;
+      setSwitchUI('toggleLegalHints', state.showLegalHints);
+      renderBoard();
+    });
+    document.getElementById('toggleSound').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      setSwitchUI('toggleSound', state.soundEnabled);
+    });
+
+    // Inicialização
+    initFirebase();
+    renderBoard();
+    renderAvatarPicker();
+    renderFriends();
+    renderBoardThemes();
+    syncProfileUI();
+    updateClocksUI();
+  </script>
+</body>
+</html>
